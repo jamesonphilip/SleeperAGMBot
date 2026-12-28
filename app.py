@@ -1,6 +1,5 @@
 # --- Sleeper Dynasty Assistant GM ---
 
-import os
 import streamlit as st
 import requests
 import pandas as pd
@@ -8,8 +7,7 @@ import json
 from bs4 import BeautifulSoup
 import lxml
 
-# --- Configuration ---
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+from gemini import GeminiError, ask_gemini
 
 # --- Sleeper API Functions ---
 def get_user_id(username):
@@ -120,30 +118,11 @@ def get_rookie_names():
     return rookie_names
 
 # --- Gemini Analyzer ---
-def analyze_with_deepseek(prompt):
-    headers = {
-        "Authorization": f"Bearer {GEMINI_API_KEY}",
-        "Content-Type": "application/json"
-    }
-    payload = {
-        "model": "gemini-2.0-flash",
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.7
-    }
+def analyze_with_gemini(prompt):
     try:
-        response = requests.post(
-            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            headers=headers,
-            json=payload,
-            timeout=30
-        )
-        if response.status_code == 200:
-            return response.json()['choices'][0]['message']['content']
-        else:
-            st.error(f"Gemini Error {response.status_code}: {response.text}")
-            return None
-    except Exception as e:
-        st.error(f"Gemini Connection Error: {e}")
+        return ask_gemini(prompt)
+    except GeminiError as e:
+        st.error(str(e))
         return None
 
 # --- Waiver Wire Helpers ---
@@ -348,7 +327,7 @@ Provide:
 """
             if st.button("Run Full Team Analysis"):
                 with st.spinner("Analyzing with Gemini..."):
-                    team_analysis = analyze_with_deepseek(team_prompt)
+                    team_analysis = analyze_with_gemini(team_prompt)
                     if team_analysis:
                         st.success("Analysis Ready!")
                         st.text_area("Team Analysis", value=team_analysis, height=400)
@@ -379,7 +358,7 @@ Provide:
                 with st.spinner("Analyzing Free Agents with Gemini..."):
                     free_agents = get_free_agents(players_data, league_owned_players, rookie_names, dynasty_rankings)
                     waiver_prompt = build_waiver_prompt_v2(starters_list, bench_list, free_agents)
-                    waiver_analysis = analyze_with_deepseek(waiver_prompt)
+                    waiver_analysis = analyze_with_gemini(waiver_prompt)
 
                     if waiver_analysis:
                         st.success("AI Waiver Wire Analysis Ready!")
