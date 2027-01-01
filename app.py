@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 import lxml
 
 from gemini import GeminiError, ask_gemini
+from waiver import get_free_agents
 
 # --- Sleeper API Functions ---
 def get_user_id(username):
@@ -127,27 +128,6 @@ def analyze_with_gemini(prompt):
 
 # --- Waiver Wire Helpers ---
 
-def get_free_agents(players_data, league_owned_players, rookie_names, dynasty_rankings):
-    """Find available free agents including ones without dynasty rank."""
-    free_agents = []
-    for pid, pdata in players_data.items():
-        player_name = pdata.get("full_name", "Unknown")
-        if player_name != "Unknown" and pid not in league_owned_players:
-            free_agents.append({
-                "Name": player_name,
-                "Position": pdata.get("position", "UNK"),
-                "NFL Team": pdata.get("team", "UNK"),
-                "Age": pdata.get("age", "UNK"),
-                "Dynasty Rank": find_dynasty_rank(player_name, dynasty_rankings),
-                "Rookie": player_name in rookie_names
-            })
-    # Sort: players with dynasty rank first, then others
-    free_agents = sorted(
-        free_agents,
-        key=lambda x: x["Dynasty Rank"] if isinstance(x["Dynasty Rank"], int) else 9999
-    )
-    return free_agents
-
 def build_waiver_prompt_v2(starters_list, bench_list, free_agents):
     """Create an AI prompt that lets Gemini detect weaknesses and suggest best free agents."""
     short_list = free_agents[:30]
@@ -163,7 +143,7 @@ Here is the user's current roster:
 **Bench:**
 {json.dumps(bench_list, indent=2)}
 
-Here are the available free agents in the league (sorted by dynasty value):
+Here are the available free agents in the league (best first: by dynasty rank where there is one, then by Sleeper's own ranking):
 
 {json.dumps(short_list, indent=2)}
 
@@ -356,7 +336,13 @@ Provide:
 
             if st.button("🔍 Analyze Waiver Wire"):
                 with st.spinner("Analyzing Free Agents with Gemini..."):
-                    free_agents = get_free_agents(players_data, league_owned_players, rookie_names, dynasty_rankings)
+                    free_agents = get_free_agents(
+                        players_data,
+                        league_owned_players,
+                        rookie_names,
+                        dynasty_rankings,
+                        league_settings.get("roster_positions"),
+                    )
                     waiver_prompt = build_waiver_prompt_v2(starters_list, bench_list, free_agents)
                     waiver_analysis = analyze_with_gemini(waiver_prompt)
 

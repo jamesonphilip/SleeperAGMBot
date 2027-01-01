@@ -6,7 +6,7 @@ A Streamlit web app that helps Dynasty fantasy football managers analyze their t
 
 - **Team Roster Analysis** — View your starters and bench with dynasty rankings and estimated trade values
 - **AI Team Analysis** — Get a full breakdown of your roster's strengths, weaknesses, and recommended actions
-- **Waiver Wire Recommendations** — AI scans available free agents and surfaces the best pickups for your specific team needs
+- **Waiver Wire Recommendations** — AI compares your roster with the top 30 free agents that fit your league's lineup slots and suggests 10 pickups
 - **Dynasty Rankings** — Pulled live from FantasyPros
 - **Rookie Tracking** — See which available players are rookies
 - **League Info Dashboard** — View scoring settings and league configuration
@@ -64,6 +64,7 @@ Google retires Gemini models over time. If the app says that a model is no longe
 
 - **Sleeper's API is read-only.** This app analyzes and recommends — you execute moves manually in Sleeper.
 - Dynasty rankings and rookie lists are scraped live from FantasyPros. If their site is unreachable, rankings will be unavailable but the rest of the app still works.
+- Waiver suggestions leave out retired players and positions your league can't start. Unsigned players count only if they have a dynasty rank or are rookies. Players without a dynasty rank are ordered by Sleeper's own ranking.
 - Gemini 3.6 Flash is used for AI analysis. It has a free tier, and your own request limits are shown in Google AI Studio.
 - The app waits up to two minutes for an analysis before it reports an error.
 
@@ -71,7 +72,8 @@ Google retires Gemini models over time. If the app says that a model is no longe
 
 - `app.py` — Streamlit UI, Sleeper API calls and FantasyPros scraping
 - `gemini.py` — Gemini request, model choice and error messages
-- `tests/` — Tests for `gemini.py`; they make no network calls
+- `waiver.py` — Picks and orders the free agents sent to the AI
+- `tests/` — Tests for `gemini.py` and `waiver.py`; they make no network calls
 
 Run the tests with:
 
